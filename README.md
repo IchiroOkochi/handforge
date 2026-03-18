@@ -6,18 +6,19 @@ No special hardware required — just a standard webcam and a browser.
 ```
   ◈ HANDFORGE  ─ 3D VIEWPORT CONTROLLER
   ──────────────────────────────────────
-  Open Palm   → Idle (no input)
-  Index Pinch → Rotate view  (middle-drag)
-  Middle Pinch→ Pan view     (right-drag)
-  Ring Pinch  → Zoom         (scroll wheel)
-  Closed Fist → Fit / Reset  (presses F)
+  Index Only  → Move cursor
+  Index Pinch → Zoom         (up or right in / down or left out)
+  Open Hand   → Rotate view  (wrist twist + right-drag)
+  Middle Pinch→ Pan view     (middle-drag)
+  Ring Pinch  → Fit / Reset  (presses F)
+  Closed Palm → Idle         (neutral / no input)
 ```
 
 ---
 
 ## Requirements
 
-- Python **3.10** or **3.11** (3.12 works but MediaPipe wheels may lag behind)
+- Python **3.10** or **3.11**
 - A working **webcam**
 - Windows 10/11 recommended (pynput works on macOS/Linux too; see notes)
 - Onshape account at [onshape.com](https://onshape.com) — or any 3D viewer
@@ -30,7 +31,8 @@ No special hardware required — just a standard webcam and a browser.
 # 1. Clone or download this project
 cd handforge
 
-# 2. (Recommended) Create a virtual environment
+# 2. Create a fresh virtual environment
+# If `.venv` was copied from another machine or Python install, delete it first.
 python -m venv .venv
 .venv\Scripts\activate      # Windows
 # source .venv/bin/activate  # macOS / Linux
@@ -39,7 +41,12 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-> **Note:** The first `pip install` may take a minute — MediaPipe is ~50 MB.
+> **Note:** The first `pip install` may take a minute - MediaPipe is large.
+>
+> HandForge is pinned to `mediapipe==0.10.20` because newer `mediapipe`
+> releases (for example `0.10.30+`) drop the legacy `mp.solutions.hands` API
+> used by this app and will fail with:
+> `AttributeError: module 'mediapipe' has no attribute 'solutions'`
 
 ---
 
@@ -71,11 +78,12 @@ Gesture **control is OFF by default** — click **▶ Start Tracking** to activa
 
 | Gesture               | Action        | Onshape Control                    |
 |-----------------------|---------------|------------------------------------|
-| Open palm             | Idle          | No input sent                      |
-| Thumb + Index pinch   | **Rotate**    | Middle-click drag (orbit)          |
-| Thumb + Middle pinch  | **Pan**       | Right-click drag (translate)       |
-| Thumb + Ring pinch    | **Zoom**      | Scroll wheel (dolly)               |
-| Closed fist           | **Reset View**| Presses `F` (fit model to view)    |
+| Index only            | **Cursor**    | Moves the pointer only             |
+| Thumb + Index pinch   | **Zoom**      | Move up or right to zoom in, down or left to zoom out |
+| Any non-closed hand + wrist twist | **Rotate** | Right-click drag (orbit)           |
+| Thumb + Middle pinch  | **Pan**       | Middle-click drag (translate)      |
+| Thumb + Ring pinch    | **Reset View**| Presses `F` (fit model to view)    |
+| Closed palm           | **Idle**      | Neutral hand, no input sent        |
 
 ---
 
@@ -83,9 +91,9 @@ Gesture **control is OFF by default** — click **▶ Start Tracking** to activa
 
 | Control         | Description                                                         |
 |-----------------|---------------------------------------------------------------------|
-| Rotate slider   | How fast the model rotates relative to hand movement               |
+| Rotate slider   | How fast wrist-twist rotation drives orbit drag                   |
 | Pan slider      | How fast the view pans relative to hand movement                   |
-| Zoom slider     | Scroll intensity per unit of vertical hand movement                |
+| Zoom slider     | Zoom intensity per unit of diagonal thumb-index movement           |
 | Smooth slider   | EMA smoothing: 0 = raw/fast, ~0.7 = very smooth/laggy             |
 
 ---
@@ -185,7 +193,7 @@ Works out of the box.  `pynput` uses Win32 APIs for reliable input simulation.
 
 **macOS:**  
 Grant accessibility permissions to Terminal/Python in System Settings.
-The middle-click simulate may need Onshape to be configured for 2-button
+The middle-click pan simulation may need Onshape to be configured for 2-button
 trackpad emulation.
 
 **Linux:**  
